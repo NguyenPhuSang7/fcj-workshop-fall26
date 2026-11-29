@@ -6,120 +6,88 @@ chapter: false
 pre: " <b> 4.2. </b> "
 ---
 
-{{% notice warning %}}
-⚠️ **Lưu ý:** Các thông tin dưới đây chỉ nhằm mục đích tham khảo, vui lòng **không sao chép nguyên văn** cho bài báo cáo của bạn kể cả warning này.
-{{% /notice %}}
-
-# Bài thu hoạch “GenAI-powered App-DB Modernization workshop”
+# Bài thu hoạch “AWS Student Community Day Vietnam 2026”
 
 ### Mục Đích Của Sự Kiện
 
-- Chia sẻ best practices trong thiết kế ứng dụng hiện đại
-- Giới thiệu phương pháp DDD và event-driven architecture
-- Hướng dẫn lựa chọn compute services phù hợp
-- Giới thiệu công cụ AI hỗ trợ development lifecycle
+- Kết nối cộng đồng sinh viên đam mê **Cloud & AI** tại Việt Nam
+- Giúp sinh viên tiếp cận kiến thức Cloud & AI thực chiến trực tiếp từ các diễn giả giàu kinh nghiệm
+- Mở rộng kết nối giữa sinh viên và cộng đồng công nghệ tại TP.HCM
+- Chia sẻ câu chuyện của các **AWS Student Builder Group** tại HUFLIT, HCMUTE, PTIT và SGU, bốn nhóm đồng tổ chức sự kiện
+
+### Thông Tin Sự Kiện
+
+- **Thời gian:** 08:30 – 11:30, Thứ Bảy, ngày 21/11/2026
+- **Địa điểm:** Tầng 26, Bitexco Financial Tower, 02 đường Hải Triều, phường Sài Gòn, TP.HCM
 
 ### Danh Sách Diễn Giả
 
-- **Jignesh Shah** - Director, Open Source Databases
-- **Erica Liu** - Sr. GTM Specialist, AppMod
-- **Fabrianne Effendi** - Assc. Specialist SA, Serverless Amazon Web Services
+- **Leader của các AWS Student Builder Group** tại HUFLIT, HCMUTE, PTIT HCM và SGU
+- **Diễn giả phiên** “Bảo mật môi trường điện toán đám mây doanh nghiệp”
 
 ### Nội Dung Nổi Bật
 
-#### Đưa ra các ảnh hưởng tiêu cực của kiến trúc ứng dụng cũ
+#### Câu chuyện thành lập các AWS Student Builder Group
 
-- Thời gian release sản phẩm lâu → Mất doanh thu/bỏ lỡ cơ hội
-- Hoạt động kém hiệu quả → Mất năng suất, tốn kém chi phí
-- Không tuân thủ các quy định về bảo mật → Mất an ninh, uy tín
+- Leader của các nhóm tại HUFLIT, HCMUTE, PTIT HCM và SGU chia sẻ về những ngày đầu thành lập Student Builder Group tại trường của mình
+- Các bạn kể thẳng thắn về những khó khăn gặp phải khi mới bắt đầu
+- Các bạn khuyến khích mọi người tiếp tục theo đuổi con đường của một builder
 
-#### Chuyển đổi sang kiến trúc ứng dụng mới - Microservice Architecture
+#### Bảo mật môi trường điện toán đám mây doanh nghiệp
 
-Chuyển đổi thành hệ thống modular – từng chức năng là một **dịch vụ độc lập** giao tiếp với nhau qua **sự kiện** với 3 trụ cột cốt lõi:
+Phiên chia sẻ trình bày cách bảo vệ hệ thống theo **5 lớp**. Bảo mật hiệu quả cần nhiều lớp phối hợp với nhau và được kiểm chứng thường xuyên:
 
-- **Queue Management**: Xử lý tác vụ bất đồng bộ
-- **Caching Strategy:** Tối ưu performance
-- **Message Handling:** Giao tiếp linh hoạt giữa services
+- **Lớp biên:** chống DDoS, bảo vệ website và kiểm soát truy cập từ Internet
+- **Lớp mạng:** tách vùng mạng, định tuyến và chính sách phân đoạn
+- **Lớp ứng dụng:** Security Group, chính sách mạng cho container và định danh
+- **Lớp kiểm tra:** kiểm tra các lưu lượng cần thiết ở lớp mạng và lớp ứng dụng
+- **Lớp giám sát:** network logs, phát hiện bất thường, kiểm tra kết nối và IaC
 
-#### Domain-Driven Design (DDD)
+#### Các dịch vụ bảo mật mạng có sẵn trên AWS
 
-- **Phương pháp 4 bước**: Xác định domain events → sắp xếp timeline → identify actors → xác định bounded contexts
-- **Case study bookstore**: Minh họa cách áp dụng DDD thực tế
-- **Context mapping**: 7 patterns tích hợp bounded contexts
-
-#### Event-Driven Architecture
-
-- **3 patterns tích hợp**: Publish/Subscribe, Point-to-point, Streaming
-- **Lợi ích**: Loose coupling, scalability, resilience
-- **So sánh sync vs async**: Hiểu rõ trade-offs (sự đánh đổi)
-
-#### Compute Evolution
-
-- **Shared Responsibility Model**: Từ EC2 → ECS → Fargate → Lambda
-- **Serverless benefits**: No server management, auto-scaling, pay-for-value
-- **Functions vs Containers**: Criteria lựa chọn phù hợp
-
-#### Amazon Q Developer
-
-- **SDLC automation**: Từ planning đến maintenance
-- **Code transformation**: Java upgrade, .NET modernization
-- **AWS Transform agents**: VMware, Mainframe, .NET migration
+- **Security Groups:** quy định kết nối nào được phép đến và đi từ EC2
+- **Network ACLs:** lọc lưu lượng ở cấp subnet, có cả quy tắc cho phép và từ chối
+- **Route Tables / Transit Gateway:** quyết định đường đi của lưu lượng và kết nối giữa các vùng mạng
+- **AWS Network Firewall:** kiểm tra lưu lượng, lọc domain và phát hiện tấn công
+- **AWS WAF / Shield:** bảo vệ ứng dụng web và giảm thiểu tấn công DDoS
+- **Route 53 Resolver DNS Firewall:** kiểm soát các yêu cầu phân giải tên miền qua DNS
 
 ### Những Gì Học Được
 
-#### Tư Duy Thiết Kế
-
-- **Business-first approach**: Luôn bắt đầu từ business domain, không phải technology
-- **Ubiquitous language**: Importance của common vocabulary giữa business và tech teams
-- **Bounded contexts**: Cách identify và manage complexity trong large systems
-
-#### Kiến Trúc Kỹ Thuật
-
-- **Event storming technique**: Phương pháp thực tế để mô hình hóa quy trình kinh doanh
-- Sử dụng **Event-driven communication** thay vì synchronous calls
-- **Integration patterns**: Hiểu khi nào dùng sync, async, pub/sub, streaming
-- **Compute spectrum**: Criteria chọn từ VM → containers → serverless
-
-#### Chiến Lược Hiện Đại Hóa
-
-- **Phased approach**: Không rush, phải có roadmap rõ ràng
-- **7Rs framework**: Nhiều con đường khác nhau tùy thuộc vào đặc điểm của mỗi ứng dụng
-- **ROI measurement**: Cost reduction + business agility
+- Một cộng đồng sinh viên có thể bắt đầu từ quy mô nhỏ. Điều giúp cộng đồng phát triển là những người sẵn sàng vượt qua khó khăn ban đầu
+- Bảo mật không thể dựa vào một dịch vụ duy nhất. Mỗi lớp xử lý một loại rủi ro khác nhau và các lớp cần hỗ trợ lẫn nhau
+- Mỗi dịch vụ bảo mật của AWS hoạt động ở một cấp cụ thể (instance, subnet, mạng, ứng dụng hoặc DNS), nên cần biết dịch vụ nào phù hợp với vấn đề nào
 
 ### Ứng Dụng Vào Công Việc
 
-- **Áp dụng DDD** cho project hiện tại: Event storming sessions với business team
-- **Refactor microservices**: Sử dụng bounded contexts để identify service boundaries
-- **Implement event-driven patterns**: Thay thế một số sync calls bằng async messaging
-- **Serverless adoption**: Pilot AWS Lambda cho một số use cases phù hợp
-- **Try Amazon Q Developer**: Integrate vào development workflow để boost productivity
+- Thiết kế bảo mật theo nhiều lớp ngay từ đầu dự án thay vì bổ sung ở giai đoạn cuối
+- Kết hợp Security Groups và Network ACLs để kiểm soát lưu lượng ở cả cấp instance và cấp subnet
+- Đặt AWS WAF trước các ứng dụng web công khai và bật network logs để phát hiện hoạt động bất thường
+- Định nghĩa cấu hình bảo mật bằng IaC để đảm bảo tính nhất quán và dễ kiểm tra
 
 ### Trải nghiệm trong event
 
-Tham gia workshop **“GenAI-powered App-DB Modernization”** là một trải nghiệm rất bổ ích, giúp tôi có cái nhìn toàn diện về cách hiện đại hóa ứng dụng và cơ sở dữ liệu bằng các phương pháp và công cụ hiện đại. Một số trải nghiệm nổi bật:
+**AWS Student Community Day Vietnam 2026** là một sự kiện truyền nhiều động lực cho tôi. Tôi học được cả cách xây dựng một cộng đồng công nghệ sinh viên lẫn cách bảo mật hệ thống trên AWS. Một số điểm nổi bật:
 
-#### Học hỏi từ các diễn giả có chuyên môn cao
-- Các diễn giả đến từ AWS và các tổ chức công nghệ lớn đã chia sẻ **best practices** trong thiết kế ứng dụng hiện đại.
-- Qua các case study thực tế, tôi hiểu rõ hơn cách áp dụng **Domain-Driven Design (DDD)** và **Event-Driven Architecture** vào các project lớn.
+#### Cảm hứng từ các leader sinh viên
 
-#### Trải nghiệm kỹ thuật thực tế
-- Tham gia các phiên trình bày về **event storming** giúp tôi hình dung cách **mô hình hóa quy trình kinh doanh** thành các domain events.
-- Học cách **phân tách microservices** và xác định **bounded contexts** để quản lý sự phức tạp của hệ thống lớn.
-- Hiểu rõ trade-offs giữa **synchronous và asynchronous communication** cũng như các pattern tích hợp như **pub/sub, point-to-point, streaming**.
+- Nghe câu chuyện mỗi Student Builder Group bắt đầu từ con số không giúp tôi thấy rằng ai cũng có thể bắt đầu hành trình builder
+- Những chia sẻ chân thật về khó khăn và lời động viên tiếp tục của các bạn đã tiếp thêm động lực để tôi tiếp tục học và xây dựng
 
-#### Ứng dụng công cụ hiện đại
-- Trực tiếp tìm hiểu về **Amazon Q Developer**, công cụ AI hỗ trợ SDLC từ lập kế hoạch đến maintenance.
-- Học cách **tự động hóa code transformation** và pilot serverless với **AWS Lambda**, từ đó nâng cao năng suất phát triển.
+#### Kiến thức bảo mật thực tế
+
+- Mô hình bảo mật 5 lớp giúp tôi có cách nhìn rõ ràng về việc bảo vệ hệ thống, từ lớp biên đến lớp giám sát
+- Việc gắn mỗi lớp với các dịch vụ AWS cụ thể giúp tôi hiểu khi nào nên dùng dịch vụ nào
 
 #### Kết nối và trao đổi
-- Workshop tạo cơ hội trao đổi trực tiếp với các chuyên gia, đồng nghiệp và team business, giúp **nâng cao ngôn ngữ chung (ubiquitous language)** giữa business và tech.
-- Qua các ví dụ thực tế, tôi nhận ra tầm quan trọng của **business-first approach**, luôn bắt đầu từ nhu cầu kinh doanh thay vì chỉ tập trung vào công nghệ.
 
-#### Bài học rút ra
-- Việc áp dụng DDD và event-driven patterns giúp giảm **coupling**, tăng **scalability** và **resilience** cho hệ thống.
-- Chiến lược hiện đại hóa cần **phased approach** và đo lường **ROI**, không nên vội vàng chuyển đổi toàn bộ hệ thống.
-- Các công cụ AI như Amazon Q Developer có thể **boost productivity** nếu được tích hợp vào workflow phát triển hiện tại.
+- Tôi được gặp gỡ các bạn sinh viên từ nhiều trường khác cùng quan tâm đến Cloud & AI
+- Các phần hỏi đáp và minigame (Quiz Quest và Word Quest) giúp sự kiện sôi nổi và dễ tham gia
 
 #### Một số hình ảnh khi tham gia sự kiện
-* Thêm các hình ảnh của các bạn tại đây
-> Tổng thể, sự kiện không chỉ cung cấp kiến thức kỹ thuật mà còn giúp tôi thay đổi cách tư duy về thiết kế ứng dụng, hiện đại hóa hệ thống và phối hợp hiệu quả hơn giữa các team.
+
+![Event2-Checkin](/images/4-EventParticipated/4.2.Event2/event2-checkin.jpg)
+
+![Bảo vệ hệ thống theo 5 lớp](/images/4-EventParticipated/4.2.Event2/event2-security-layers.jpg)
+
+![Các dịch vụ bảo mật mạng trên AWS](/images/4-EventParticipated/4.2.Event2/event2-aws-security-services.jpg)

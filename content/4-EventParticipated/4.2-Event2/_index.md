@@ -6,121 +6,88 @@ chapter: false
 pre: " <b> 4.2. </b> "
 ---
 
-{{% notice warning %}}
-⚠️ **Note:** The information below is for reference purposes only. Please **do not copy it verbatim** into your report, including this warning.
-{{% /notice %}}
-
-# Summary Report: “GenAI-powered App-DB Modernization workshop”
+# Summary Report: “AWS Student Community Day Vietnam 2026”
 
 ### Event Objectives
 
-- Share best practices in modern application design
-- Introduce Domain-Driven Design (DDD) and event-driven architecture
-- Provide guidance on selecting the right compute services
-- Present AI tools to support the development lifecycle
+- Bring together students in Vietnam who are interested in **Cloud & AI**
+- Give students practical Cloud & AI knowledge directly from experienced speakers
+- Help students grow their network with the tech community in Ho Chi Minh City
+- Share the story of the **AWS Student Builder Groups** at HUFLIT, HCMUTE, PTIT and SGU, the four groups that co-organized the event
+
+### Event Details
+
+- **Time:** 08:30 – 11:30, Saturday, November 21, 2026
+- **Venue:** Level 26, Bitexco Financial Tower, 02 Hai Trieu Street, Saigon Ward, Ho Chi Minh City
 
 ### Speakers
 
-- **Jignesh Shah** – Director, Open Source Databases
-- **Erica Liu** – Sr. GTM Specialist, AppMod
-- **Fabrianne Effendi** – Assc. Specialist SA, Serverless Amazon Web Services
+- **Leaders of the AWS Student Builder Groups** at HUFLIT, HCMUTE, PTIT HCM and SGU
+- **Speaker of the session** “Enterprise Cloud Environment Security”
 
 ### Key Highlights
 
-#### Identifying the drawbacks of legacy application architecture
+#### The founding stories of the AWS Student Builder Groups
 
-- Long product release cycles → Lost revenue/missed opportunities  
-- Inefficient operations → Reduced productivity, higher costs  
-- Non-compliance with security regulations → Security breaches, loss of reputation  
+- The leaders of the groups at HUFLIT, HCMUTE, PTIT HCM and SGU each shared what their first days were like when they started a Student Builder Group at their school
+- They talked openly about the difficulties they faced when starting out
+- They encouraged students to keep going on the path of a builder
 
-#### Transitioning to modern application architecture – Microservices
+#### Enterprise Cloud Environment Security
 
-Migrating to a modular system — each function is an **independent service** communicating via **events**, built on three core pillars:
+The session explained that a system should be protected in **5 layers**, and that effective security needs several layers that work together and are regularly verified:
 
-- **Queue Management**: Handle asynchronous tasks  
-- **Caching Strategy**: Optimize performance  
-- **Message Handling**: Flexible inter-service communication  
+- **Edge layer:** DDoS protection, website protection, and control of access from the Internet
+- **Network layer:** network segmentation, routing, and segmentation policies
+- **Application layer:** Security Groups, container network policies, and identity
+- **Inspection layer:** inspect the traffic that matters at the network and application layers
+- **Monitoring layer:** network logs, anomaly detection, connection checks, and IaC
 
-#### Domain-Driven Design (DDD)
+#### Network security services available on AWS
 
-- **Four-step method**: Identify domain events → arrange timeline → identify actors → define bounded contexts  
-- **Bookstore case study**: Demonstrates real-world DDD application  
-- **Context mapping**: 7 patterns for integrating bounded contexts  
-
-#### Event-Driven Architecture
-
-- **3 integration patterns**: Publish/Subscribe, Point-to-point, Streaming  
-- **Benefits**: Loose coupling, scalability, resilience  
-- **Sync vs async comparison**: Understanding the trade-offs  
-
-#### Compute Evolution
-
-- **Shared Responsibility Model**: EC2 → ECS → Fargate → Lambda  
-- **Serverless benefits**: No server management, auto-scaling, pay-for-value  
-- **Functions vs Containers**: Criteria for appropriate choice  
-
-#### Amazon Q Developer
-
-- **SDLC automation**: From planning to maintenance  
-- **Code transformation**: Java upgrade, .NET modernization  
-- **AWS Transform agents**: VMware, Mainframe, .NET migration  
+- **Security Groups:** control which connections are allowed to and from EC2
+- **Network ACLs:** filter traffic at the subnet level, with both allow and deny rules
+- **Route Tables / Transit Gateway:** decide how traffic is routed and how networks connect to each other
+- **AWS Network Firewall:** inspect traffic, filter domains, and detect attacks
+- **AWS WAF / Shield:** protect web applications and reduce the impact of DDoS attacks
+- **Route 53 Resolver DNS Firewall:** control which domain names can be resolved through DNS
 
 ### Key Takeaways
 
-#### Design Mindset
-
-- **Business-first approach**: Always start from the business domain, not the technology  
-- **Ubiquitous language**: Importance of a shared vocabulary between business and tech teams  
-- **Bounded contexts**: Identifying and managing complexity in large systems  
-
-#### Technical Architecture
-
-- **Event storming technique**: Practical method for modeling business processes  
-- Use **event-driven communication** instead of synchronous calls  
-- **Integration patterns**: When to use sync, async, pub/sub, streaming  
-- **Compute spectrum**: Criteria for choosing between VM, containers, and serverless  
-
-#### Modernization Strategy
-
-- **Phased approach**: No rushing — follow a clear roadmap  
-- **7Rs framework**: Multiple modernization paths depending on the application  
-- **ROI measurement**: Cost reduction + business agility  
+- A student community can start small; what keeps it going is people who are willing to continue through the early difficulties
+- Security can't rely on a single service. Each layer covers a different risk, and the layers need to support each other
+- Each AWS security service works at a specific level (instance, subnet, network, application or DNS), so I need to know which one fits which problem
 
 ### Applying to Work
 
-- **Apply DDD** to current projects: Event storming sessions with business teams  
-- **Refactor microservices**: Use bounded contexts to define service boundaries  
-- **Implement event-driven patterns**: Replace some sync calls with async messaging  
-- **Adopt serverless**: Pilot AWS Lambda for suitable use cases  
-- **Try Amazon Q Developer**: Integrate into the dev workflow to boost productivity  
+- Design projects with security in layers from the start instead of adding it at the end
+- Use Security Groups and Network ACLs together to control traffic at both the instance and subnet level
+- Put AWS WAF in front of public web applications, and turn on network logs to spot unusual activity
+- Define security settings with IaC so they are consistent and easy to review
 
 ### Event Experience
 
-Attending the **“GenAI-powered App-DB Modernization”** workshop was extremely valuable, giving me a comprehensive view of modernizing applications and databases using advanced methods and tools. Key experiences included:
+**AWS Student Community Day Vietnam 2026** was a motivating event for me. I learned both about building a student tech community and about how to secure a system on AWS. Highlights:
 
-#### Learning from highly skilled speakers
-- Experts from AWS and major tech organizations shared **best practices** in modern application design.  
-- Through real-world case studies, I gained a deeper understanding of applying **DDD** and **Event-Driven Architecture** to large projects.  
+#### Inspiration from the student leaders
 
-#### Hands-on technical exposure
-- Participating in **event storming** sessions helped me visualize how to **model business processes** into domain events.  
-- Learned how to **split microservices** and define **bounded contexts** to manage large-system complexity.  
-- Understood trade-offs between **synchronous and asynchronous communication** and integration patterns like **pub/sub, point-to-point, streaming**.  
+- Hearing how each Student Builder Group started from nothing showed me that anyone can begin the builder journey
+- Their honest stories about the hard parts, and their encouragement to keep going, motivated me to keep learning and building
 
-#### Leveraging modern tools
-- Explored **Amazon Q Developer**, an AI tool for SDLC support from planning to maintenance.  
-- Learned to **automate code transformation** and pilot serverless with **AWS Lambda** to improve productivity.  
+#### Practical security knowledge
 
-#### Networking and discussions
-- The workshop offered opportunities to exchange ideas with experts, peers, and business teams, enhancing the **ubiquitous language** between business and tech.  
-- Real-world examples reinforced the importance of the **business-first approach** rather than focusing solely on technology.  
+- The 5-layer security model gave me a clear way to think about protecting a system from the edge to monitoring
+- Mapping each layer to specific AWS services helped me understand when to use each one
 
-#### Lessons learned
-- Applying DDD and event-driven patterns reduces **coupling** while improving **scalability** and **resilience**.  
-- Modernization requires a **phased approach** with **ROI measurement**; rushing the process can be risky.  
-- AI tools like Amazon Q Developer can significantly **boost productivity** when integrated into the current workflow.  
+#### Networking
+
+- I met students from other universities who share an interest in Cloud & AI
+- The Q&A sessions and minigames (Quiz Quest and Word Quest) made the event lively and easy to join
 
 #### Some event photos
-*Add your event photos here*  
 
-> Overall, the event not only provided technical knowledge but also helped me reshape my thinking about application design, system modernization, and cross-team collaboration.
+![Event2-Checkin](/images/4-EventParticipated/4.2.Event2/event2-checkin.jpg)
+ 
+![5 layers of system security](/images/4-EventParticipated/4.2.Event2/event2-security-layers.jpg)
+
+![Network security services on AWS](/images/4-EventParticipated/4.2.Event2/event2-aws-security-services.jpg)
