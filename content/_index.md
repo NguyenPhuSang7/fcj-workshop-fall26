@@ -21,7 +21,7 @@ chapter: false
 
 &emsp; **Major:** Software Engineer
 
-&emsp; **Class:** AWS092026
+&emsp; **Class:** FPTU-SS4
 
 &emsp; **Internship Company:** Amazon Web Services Viet Nam Company Limited
 
