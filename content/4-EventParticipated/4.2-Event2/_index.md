@@ -1,7 +1,7 @@
 ---
 title: "Event 2"
 date: 2024-01-01
-weight: 1
+weight: 2
 chapter: false
 pre: " <b> 4.2. </b> "
 ---
@@ -17,8 +17,8 @@ pre: " <b> 4.2. </b> "
 
 ### Event Details
 
-- **Time:** 08:30 – 11:30, Saturday, November 21, 2026
-- **Venue:** Level 26, Bitexco Financial Tower, 02 Hai Trieu Street, Saigon Ward, Ho Chi Minh City
+- **Time:** 09:00 – 12:00, Saturday, November 21, 2026
+- **Venue:** 26th Floor, Bitexco Tower, 02 Hai Trieu Street, Saigon Ward, Ho Chi Minh City
 
 ### Speakers
 

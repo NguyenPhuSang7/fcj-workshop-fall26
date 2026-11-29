@@ -14,6 +14,11 @@ pre: " <b> 4.1. </b> "
 - Chia sẻ tư duy thực tế về cách xây dựng **AI Agent**
 - Kết nối người tham gia với đối tác doanh nghiệp CMC Global
 
+### Thông Tin Sự Kiện
+
+- **Thời gian:** 09:00 – 12:00, ngày 26/09/2026
+- **Địa điểm:** Tầng 26, tòa nhà Bitexco, số 02 đường Hải Triều, phường Sài Gòn, thành phố Hồ Chí Minh
+
 ### Danh Sách Diễn Giả
 
 - **Thien Lu** – Program Manager, FCAJ

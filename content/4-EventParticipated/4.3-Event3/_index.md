@@ -17,7 +17,8 @@ pre: " <b> 4.3. </b> "
 
 ### Event Details
 
-- **Date:** November 14, 2026
+- **Time:** 09:00 – 12:00, November 14, 2026
+- **Venue:** 26th Floor, Bitexco Tower, 02 Hai Trieu Street, Saigon Ward, Ho Chi Minh City
 - **Format:** Cloud Mastery workshop on AI in Enterprise, held with FPT University
 
 ### Speakers

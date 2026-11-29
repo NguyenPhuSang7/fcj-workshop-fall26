@@ -14,6 +14,11 @@ pre: " <b> 4.4. </b> "
 - Tìm hiểu các xu hướng mới nhất trên AWS về **Agentic AI**, dữ liệu, migration và phát triển ứng dụng hiện đại
 - Nghe các doanh nghiệp Việt Nam chia sẻ cách họ ứng dụng Cloud và AI
 
+### Thông Tin Sự Kiện
+
+- **Thời gian:** 09:00 – 17:00, ngày 29/09/2026
+- **Địa điểm (watch party):** Tầng 26, tòa nhà Bitexco, số 02 đường Hải Triều, phường Sài Gòn, thành phố Hồ Chí Minh
+
 ### Danh Sách Diễn Giả
 
 - **H.E. Hoàng Minh** – Thứ trưởng Bộ Khoa học và Công nghệ

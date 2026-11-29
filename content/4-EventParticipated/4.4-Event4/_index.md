@@ -14,6 +14,11 @@ pre: " <b> 4.4. </b> "
 - Learn about the latest directions on AWS in **Agentic AI**, data, migration and modern application development
 - Hear how Vietnamese companies are putting Cloud and AI to work
 
+### Event Details
+
+- **Time:** 09:00 – 17:00, September 29, 2026
+- **Venue (watch party):** 26th Floor, Bitexco Tower, 02 Hai Trieu Street, Saigon Ward, Ho Chi Minh City
+
 ### Speakers
 
 - **H.E. Hoang Minh** – Deputy Minister of Science and Technology

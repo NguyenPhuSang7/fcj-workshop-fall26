@@ -17,7 +17,8 @@ pre: " <b> 4.3. </b> "
 
 ### Thông Tin Sự Kiện
 
-- **Ngày:** 14/11/2026
+- **Thời gian:** 09:00 – 12:00, ngày 14/11/2026
+- **Địa điểm:** Tầng 26, tòa nhà Bitexco, số 02 đường Hải Triều, phường Sài Gòn, thành phố Hồ Chí Minh
 - **Hình thức:** workshop Cloud Mastery về chủ đề AI in Enterprise, tổ chức cùng Đại học FPT
 
 ### Danh Sách Diễn Giả

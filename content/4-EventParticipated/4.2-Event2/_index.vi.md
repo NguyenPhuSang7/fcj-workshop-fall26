@@ -1,7 +1,7 @@
 ---
 title: "Event 2"
 date: 2024-01-01
-weight: 1
+weight: 2
 chapter: false
 pre: " <b> 4.2. </b> "
 ---
@@ -17,8 +17,8 @@ pre: " <b> 4.2. </b> "
 
 ### Thông Tin Sự Kiện
 
-- **Thời gian:** 08:30 – 11:30, Thứ Bảy, ngày 21/11/2026
-- **Địa điểm:** Tầng 26, Bitexco Financial Tower, 02 đường Hải Triều, phường Sài Gòn, TP.HCM
+- **Thời gian:** 09:00 – 12:00, Thứ Bảy, ngày 21/11/2026
+- **Địa điểm:** Tầng 26, tòa nhà Bitexco, số 02 đường Hải Triều, phường Sài Gòn, thành phố Hồ Chí Minh
 
 ### Danh Sách Diễn Giả
 

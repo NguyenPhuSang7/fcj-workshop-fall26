@@ -14,6 +14,11 @@ pre: " <b> 4.1. </b> "
 - Share real-world thinking on how to build **AI Agents**
 - Introduce participants to an industry partner, CMC Global
 
+### Event Details
+
+- **Time:** 09:00 – 12:00, September 26, 2026
+- **Venue:** 26th Floor, Bitexco Tower, 02 Hai Trieu Street, Saigon Ward, Ho Chi Minh City
+
 ### Speakers
 
 - **Thien Lu** – Program Manager, FCAJ
