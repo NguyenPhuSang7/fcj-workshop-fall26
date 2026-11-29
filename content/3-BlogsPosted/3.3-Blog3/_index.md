@@ -1,159 +1,140 @@
 ---
-title: "Saga with Step Functions: how do you roll back an order when payment fails?"
-menuTitle: "Saga with Step Functions"
-date: 2024-01-01
+title: "Cost optimization for a .NET application on AWS"
+date: 2026-11-12
 weight: 3
 chapter: false
 pre: " <b> 3.3. </b> "
 ---
 
-This comes up a lot when moving from a monolith to microservices.
+## ALREADY IN CONTAINERS, NO MORE WINDOWS LICENSES, SO WHY IS THE AWS BILL STILL HIGH? COST OPTIMIZATION FOR A .NET APPLICATION AFTER MODERNIZATION
 
-Creating the order, taking stock and recording the payment used to live in one database. BEGIN TRANSACTION … COMMIT was enough, and any error meant ROLLBACK for everything.
+> I also posted this article in the AWS Study Group (FCAJ) Facebook group: [view the post](https://www.facebook.com/groups/awsstudygroupfcj/posts/2341814056583553). The group is private, so only members can open the link.
 
-After splitting into services, each part has its own database:
+![Blog 3 post in the AWS Study Group (FCAJ) group](/images/3-BlogsPosted/blog3-fb-post.png)
 
-- The Orders service writes the order to the Orders table.
-- The Inventory service reserves stock in the Inventory table.
-- The Payment service calls an external payment gateway.
+In Blog 1, I shared a path for moving a .NET monolith to AWS, and Blog 2 covered how to secure that architecture. The remaining question is the one every manager asks after a few months in production: **why didn't the bill go down as expected?**
 
-One day, order #1042 is created and the stock is reserved, but the payment fails because the card is declined. The order is stuck in PENDING, and the last item in stock is "locked" for an order that will never complete.
+Moving to .NET 10 on Linux does remove the Windows OS cost of the workload. But the AWS bill has many other items: compute running On-Demand 24/7, an Enterprise database running even for dev, a NAT gateway charging for every GB, logs kept forever. None of these go down unless you actively optimize them.
 
-There's no shared transaction to ROLLBACK anymore. So how does the system undo its own work?
+Today I want to share what I learned about cost optimization for the target architecture from Blog 1, split into 4 groups: **cost visibility, compute, database, and network and logs**. At the end there is a real example from OrderServ, a .NET platform that cut its compute cost by up to 64%.
 
-![Saga orchestration with Step Functions: the success path and the compensation path](/images/3-BlogsPosted/post3-saga-step-functions.png)
+**Context: the application after Phase 2 of Blog 1 (and secured as in Blog 2)**
 
-### 1. Why can't we use a transaction like before?
+- A .NET 10 application runs as a Linux container on `Amazon ECS on AWS Fargate` (ECS Fargate for short) in a private subnet, behind `Amazon Route 53`, `Amazon CloudFront` with `AWS WAF`, and an `Application Load Balancer` (ALB), as drawn in Blog 2.
+- The database is `Amazon RDS for SQL Server` (or Aurora PostgreSQL if Phase 3 is done).
+- Secrets are in Secrets Manager, logs go to CloudWatch Logs, and tasks reach the Internet through a NAT gateway.
+- There are at least two environments: production and dev/test.
 
-A relational database guarantees ACID within one database. When data spans several databases owned by several services, the traditional answer is two-phase commit (2PC): a coordinator asks every participant to "promise" to commit, and only then commits for real.
+**Group 1: See the cost before optimizing it (Cost visibility)**
 
-AWS Prescriptive Guidance points out that with database-per-service, 2PC isn't an option, because there's no shared coordinator across different data stores [1]. On top of that, an external payment gateway won't take part in your transaction anyway.
+You cannot optimize what you cannot measure. This step should be done from day one on AWS.
 
-The common answer is the Saga pattern: split the big transaction into a chain of small steps, each one a local transaction in its own service. For every step, prepare a compensating transaction that "undoes it in business terms" if something fails later.
+- **Tag resources** (for example `Project`, `Environment`, `Owner`) and activate them as **cost allocation tags** in Billing. For ECS, turn on `enableECSManagedTags` and `propagateTags` so the tags are added to every task. This lets you separate production cost from dev/test cost.
+- **AWS Cost Explorer** shows cost by service, by tag, and by ECS cluster and service, with 13 months of history and a 3-month forecast.
+- **AWS Budgets** sets a budget for each environment and sends alerts when actual or forecasted cost goes over the threshold.
+- **Cost Anomaly Detection** uses machine learning to detect unusual cost increases (for example, someone forgot to turn off a test environment) and sends alerts by email or SNS.
+- **Cost Optimization Hub** collects savings recommendations (rightsizing, Savings Plans, Reserved Instances) in one place, including ECS tasks on Fargate and RDS.
+- Before changing the architecture, use the **AWS Pricing Calculator** to compare options instead of guessing.
 
-### 2. Orchestration: let Step Functions conduct
+**Group 2: Compute (ECS Fargate)**
 
-There are two ways to run a saga:
+- **Right-size first, commit later.** Task definitions are often given CPU/memory "to be safe" during migration and never changed. `AWS Compute Optimizer` gives CPU and memory recommendations for ECS services on Fargate based on real usage. Reduce the size first and only then buy Savings Plans, otherwise you commit to paying for resources you are wasting.
+- **Graviton (ARM64):** on Fargate, Linux/ARM vCPU and memory are about 20% cheaper than x86. .NET 10 runs well on `linux-arm64`, but you need to build a multi-architecture image and check that native libraries (drivers, image or PDF processing libraries) have ARM64 builds.
+- **Fargate Spot:** up to 70% off Fargate On-Demand, but tasks can be reclaimed with a 2-minute warning (SIGTERM and an EventBridge event). Fargate Spot is Linux only and does not support Windows. It fits dev/test environments, batch jobs, or part of the tasks of a service that can tolerate interruption; for production, use a capacity provider strategy with a `base` on `FARGATE` so a minimum number of tasks always runs On-Demand.
+- **Compute Savings Plans:** commit to an hourly spend for 1 or 3 years and get up to 50% off Fargate. The plan applies flexibly to EC2, Fargate and Lambda, so it still works if you later change how compute runs.
+- **Turn off unused environments:** dev/test ECS services can scale to 0 tasks outside working hours (for example with scheduled scaling). Many teams skip this step even though it is the simplest saving.
+- **Still running Windows containers?** Fargate Windows adds an OS license fee per vCPU, with a 5-minute minimum charge per task (1 minute on Linux), and Savings Plans do not discount this license fee. This is the economic reason to do Phase 2 (moving to .NET on Linux) in Blog 1.
 
-- Choreography: services publish and listen to each other's events.
-- Orchestration: a central orchestrator knows every step and decides what runs next.
+**Group 3: Database (RDS for SQL Server)**
 
-AWS suggests an AWS Step Functions Standard Workflow as the orchestrator [1]. For the order example:
+For a legacy .NET application, the database is usually the biggest cost, mainly because the SQL Server license is included in the RDS price (License Included).
 
-Success path:
+- **Pick the right edition:** RDS for SQL Server offers Express, Web, Standard and Enterprise. Many systems move to Enterprise because on-premises used Enterprise, while Standard might be enough. Check whether the application really uses Enterprise-only features. Web edition is cheaper but, under Microsoft's license terms, may only be used for public web workloads, so it is not an option for every internal application.
+- **Dev/test environments:** since 12/2025, RDS for SQL Server supports **Developer Edition** for non-production environments. It uses a bring your own media model (you upload the installation media to S3) and has no SQL Server license fee. Do not run dev/test on Enterprise License Included. Dev/test environments usually do not need Multi-AZ either.
+- **Optimize CPU:** the SQL Server license is charged per vCPU. For 2xlarge and larger instances, RDS can reduce the number of vCPUs (turn off hyperthreading or reduce cores) to reduce the license part when the workload does not need that much CPU.
+- **Reserved Instances:** a database that runs steadily 24/7 should use RDS Reserved Instances for 1 or 3 years. Note that an RI cannot change region, edition, instance class or term after purchase, and it does not cover storage, so right-size first.
+- **Rightsizing the database:** Compute Optimizer has recommendations for RDS and Aurora, but only for MySQL and PostgreSQL; it **does not support RDS for SQL Server**. For SQL Server, you have to review CPU, memory and IOPS metrics yourself in CloudWatch and Performance Insights.
+- **Phase 3 (moving to Aurora PostgreSQL):** this is the only way to remove the SQL Server license completely, but in exchange there are conversion, testing and operating costs. Once on Aurora, choose `Aurora I/O-Optimized` when I/O makes up more than 25% of your total Aurora cost.
 
-```text
-T1 Create order (PENDING) → T2 Reserve stock (RESERVED) → T3 Charge payment (PAID) → CONFIRMED
-```
+**Group 4: Network & logging**
 
-Compensation path, running backwards:
+These are small items, but they often surprise people on the bill.
 
-- Failure at T1 → Fail, nothing to undo yet.
-- Failure at T2 → C2 Release stock (if it was reserved) → C1 Cancel order → Fail.
-- Failure at T3 → C3 Refund (if money was taken) → C2 Release stock → C1 Cancel order → Fail.
+- A **NAT gateway** is charged per hour and **per GB of data processed** (about 0.045 USD/hour and 0.045 USD/GB in US East). If tasks in the private subnet pull images and call AWS APIs through NAT, every deployment costs money.
+- A **gateway VPC endpoint for S3** (and DynamoDB) is **free**, so turn it on so S3 traffic does not go through NAT. **Interface endpoints** (ECR, Secrets Manager, CloudWatch Logs) avoid NAT too, but they are charged per hour in each AZ and per GB; compare against your real traffic before creating many endpoints.
+- **Public IPv4:** since 02/2024, every public IPv4 address is charged 0.005 USD/hour, whether it is in use or not. Fargate tasks do not need a public IP if they are already in a private subnet.
+- **CloudFront in front of the ALB:** besides the security role described in Blog 2, CloudFront also affects cost. AWS waives the data transfer charge between CloudFront and AWS origins such as the ALB, cached static content no longer hits the ECS tasks, and WAF at the edge drops junk requests before they use compute.
+- **Log retention:** CloudWatch Logs log groups default to **never expire**. Set a suitable retention (for example 30 or 90 days), and export logs that must be kept longer to S3.
+- The **Essentials log class** (formerly Infrequent Access) has a lower ingestion price than the Standard class, but it lacks some features such as Live Tail, metric filters and subscription filters, and the log class cannot be changed after the log group is created. It fits application logs that are mostly used for lookups during incidents; logs used for alarms or metric filters should stay in Standard.
 
-The rule: compensate in reverse order, and each compensating step checks for itself whether there's anything to undo.
+**The architecture after applying the 4 groups:**
 
-Why Standard and not Express? Standard Workflows run exactly-once (unless you configure Retry), keep execution history and can run for up to a year, which suits non-idempotent work like payments. Express Workflows are at-least-once (async) or at-most-once (sync) and run for five minutes at most [3].
+- All resources have `Environment` and `Project` tags; Cost Explorer, Budgets and Cost Anomaly Detection track cost per environment.
+- The production ECS service runs right-sized tasks on Graviton (ARM64); the minimum number of tasks runs on Fargate On-Demand covered by Compute Savings Plans, and extra tasks can use Fargate Spot. Dev/test scales to 0 outside working hours.
+- Production RDS for SQL Server uses the right edition, Optimize CPU and a Reserved Instance; dev/test uses Developer Edition in Single-AZ.
+- S3 traffic goes through the free gateway endpoint; the NAT gateway is only used for traffic that really needs the Internet.
+- Log groups have a clear retention, and rarely accessed logs use the Essentials class.
 
-Also, if you set the execution name to the orderId, a Standard Workflow won't start a new execution with the same name while the old one is still running [3]. That's one layer of protection against duplicate sagas when a customer clicks "Place order" twice.
+![Cost optimization for a .NET application on AWS in 4 groups](/images/3-BlogsPosted/blog3-architecture.png)
 
-### 3. Retry and Catch for two different kinds of error
+**A real example: OrderServ cut compute cost by up to 64%**
 
-Not every error needs a rollback. Step Functions gives a Task state two tools [2]:
+According to a post on the AWS Architecture Blog (05/11/2026), OrderServ is a food-ordering platform for many restaurant brands, with 21 microservices written in .NET. Before, **each brand had its own ECS cluster** on Fargate, adding a new brand took days of infrastructure work, and during traffic spikes new Fargate tasks needed 5-7 minutes to become ready.
 
-Retry, for temporary errors: timeouts, throttling, 5xx from the payment gateway.
+- They moved to **one shared ECS cluster** for all brands, isolating data with a shared .NET library (a tenancy library), IAM session tags per tenant and ElastiCache RBAC.
+- Compute moved from Fargate to an **EC2 Auto Scaling group running Bottlerocket with a warm pool**: instances are pre-initialized in a stopped state, cost only EBS (about 3 USD/month per instance), and start in 30-60 seconds.
+- The discount comes from **Compute Savings Plans**. For 21 services in ap-south-1: Fargate On-Demand is about 1,568 USD/month; EC2 + warm pool + a 1-year Savings Plan is about 832 USD/month (**~47% less**); with a 3-year Savings Plan it is about 568 USD/month (**~64% less**).
+- Passkey sign-in reduces SMS costs, and adding a new brand is now a configuration change that takes minutes.
 
-```json
-"Retry": [{
-  "ErrorEquals": ["Payment.Timeout", "Lambda.TooManyRequestsException"],
-  "IntervalSeconds": 2,
-  "MaxAttempts": 3,
-  "BackoffRate": 2,
-  "JitterStrategy": "FULL"
-}]
-```
+What I find worth noting: for a small monolith like the one in Blog 1, Fargate is still a simple and sensible choice. But when the workload is large, steady and spiky, EC2 + warm pool + Savings Plans can be both cheaper and faster to scale, in exchange for the team managing EC2 capacity itself.
 
-Catch, for business errors or when retries run out: a declined card, out of stock.
+**My summary table (before and after):**
 
-```json
-"Catch": [{
-  "ErrorEquals": ["CardDeclined"],
-  "ResultPath": "$.error",
-  "Next": "RefundPayment"
-}, {
-  "ErrorEquals": ["States.ALL"],
-  "ResultPath": "$.error",
-  "Next": "RefundPayment"
-}]
-```
+| Group | Common after migration | After optimization |
+|---|---|---|
+| 1. Cost visibility | One shared bill, no idea which environment costs money | Cost allocation tags, Cost Explorer, Budgets, Cost Anomaly Detection |
+| 2. Compute | Task size "to be safe", x86, On-Demand 24/7 even for dev/test | Right-size, Graviton, Savings Plans, Fargate Spot for interruption-tolerant parts, dev/test off outside working hours |
+| 3. Database | Enterprise License Included for every environment | Right edition, Developer Edition for dev/test, Optimize CPU, Reserved Instances |
+| 4. Network and logs | All traffic through NAT, logs kept forever | S3 gateway endpoint, no unneeded public IPs, retention, Essentials log class |
 
-A few details worth knowing [2]:
+**Out of scope for this post:** optimizing data transfer between regions and to the Internet (CloudFront), storage and backup costs (S3 lifecycle, snapshots), a FinOps model for the whole organization, and the cost of the security tools from Blog 2 (WAF, GuardDuty).
 
-- When a state has both Retry and Catch, Step Functions retries first and only moves to Catch if retrying doesn't fix it.
-- The defaults are MaxAttempts = 3 and BackoffRate = 2.0. JitterStrategy: FULL keeps retries from all landing at the same moment.
-- States.ALL has to be alone in ErrorEquals and sit in the last catcher.
-- Without a ResultPath, the error output replaces the whole input. Set `ResultPath: "$.error"` to keep orderId, paymentId and so on for the compensating steps.
+**What I learned:**
 
-### 4. Retry can run the payment step twice
+- Moving to AWS does not make the bill cheaper by itself. Removing the Windows license is only one part; items like the database, NAT and logs are where money usually "leaks".
+- Order matters: **measure, right-size, then commit** (Savings Plans, Reserved Instances). Committing before right-sizing locks in the waste for 1-3 years.
+- Many cost decisions are architecture decisions. Fargate or EC2, SQL Server or PostgreSQL, NAT or VPC endpoints all have trade-offs between cost, operational effort and complexity.
 
-Say the Lambda calls the payment gateway, the gateway takes the money, but the response times out. Step Functions sees an error and retries T3. Without any safeguard, the customer is charged twice.
+**Conclusion:**
 
-Standard Workflow's exactly-once only promises that a state won't run again outside your Retry settings [3]. Once you turn Retry on, you've allowed T3 to run again yourself.
+For a .NET application after modernization, cost optimization starts with seeing where the money goes, right-sizing compute and the database, choosing the right way to buy (Savings Plans, Reserved Instances, Spot), and then cleaning up the small items in networking and logs. Like security in Blog 2, cost should be considered from the start of the modernization path, instead of waiting for the first monthly bill to be surprised.
 
-That's why AWS stresses that saga participants must be idempotent so they can safely run again after temporary errors [1]. In the example:
+**Personal perspective:** this post is my synthesis from several sources (the AWS Architecture Blog, AWS documentation and pricing pages, and First Cloud Journey workshops) and the still-limited view of someone who is learning, so it surely has gaps. Prices in this post are for reference only (mostly US East) and can differ by region and over time. I would really appreciate feedback from everyone, especially those who have optimized costs for .NET workloads on AWS.
 
-- T3 sends Idempotency-Key = orderId (if the payment gateway supports it).
-- T2 reserves stock with a conditional write keyed on orderId, so repeated calls don't take more stock.
-- T1 creates the order with PutItem and an attribute_not_exists condition.
+**References:**
 
-### 5. Compensating steps can fail too
+- [AWS Architecture Blog – How OrderServ achieved up to 64% cost savings with multi-tenant ECS](https://aws.amazon.com/blogs/architecture/how-orderserv-achieved-up-to-64-cost-savings-with-multi-tenant-ecs/)
+- [AWS – AWS Fargate pricing](https://aws.amazon.com/fargate/pricing/)
+- [AWS Docs – Amazon ECS capacity providers for Fargate (Fargate Spot)](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-capacity-providers.html)
+- [AWS – Compute Savings Plans pricing](https://aws.amazon.com/savingsplans/compute-pricing/)
+- [AWS Docs – AWS Compute Optimizer supported resources](https://docs.aws.amazon.com/compute-optimizer/latest/ug/supported-resources.html)
+- [AWS Docs – Cost Optimization Hub](https://docs.aws.amazon.com/cost-management/latest/userguide/cost-optimization-hub.html)
+- [AWS – Amazon RDS for SQL Server pricing](https://aws.amazon.com/rds/sqlserver/pricing/)
+- [AWS Docs – Working with SQL Server Developer Edition on RDS for SQL Server](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/sqlserver-dev-edition.html)
+- [AWS – Amazon Aurora pricing](https://aws.amazon.com/rds/aurora/pricing/)
+- [AWS – Amazon VPC pricing (NAT gateway, public IPv4)](https://aws.amazon.com/vpc/pricing/)
+- [AWS – Amazon CloudFront pricing](https://aws.amazon.com/cloudfront/pricing/)
+- [AWS Docs – CloudWatch Logs log classes](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CloudWatch_Logs_Log_Classes.html)
+- [AWS Docs – Amazon ECS usage reports and cost allocation](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/usage-reports.html)
+- [AWS Docs – Tagging Amazon ECS resources](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-using-tags.html)
+- [AWS Docs – AWS Cost Anomaly Detection](https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html)
 
-A refund is also a call to an external API, so it can time out too.
+**Hands-on workshops on First Cloud Journey (FCJ):**
 
-A few rules for compensating transactions:
+- [Savings Plan, Reserved Instance and Reserved DB Instance](https://000042.awsfcaj.com)
+- [Cost Management with AWS Budget](https://000007.awsfcaj.com)
+- [Choose the correct EC2 size (right-sizing with Compute Optimizer)](https://000032.awsfcaj.com)
+- [Manage EC2 By Tagging (cost analysis by tag with Cost Explorer)](https://000034.awsfcaj.com)
+- [Cost and Usage Governance with IAM on AWS](https://000064.awsfcaj.com)
 
-- Idempotent: refunding twice must not pay the money back twice. Before refunding, check whether the charge happened and whether it was already refunded.
-- Handle "nothing to undo": if T3 failed before charging, C3 checks the status and skips.
-- Retry longer than normal steps: a failed compensation means your data is inconsistent right now.
-- Never fail silently: when retries run out, Catch into a state that sends to Amazon SNS or raises an alarm so the ops team can fix it by hand.
-
-### 6. A saga has no isolation
-
-While a saga is running, data across the services is "half done": the order exists but isn't paid, the stock is reserved but not sold.
-
-AWS notes that sagas lack transaction isolation and recommends a semantic lock [1]. A simple way is to use the order status as a business lock:
-
-```text
-PENDING → RESERVED → PAID → CONFIRMED
-(failure at any step) → CANCELLED
-```
-
-Other parts of the system (shipping, confirmation emails, revenue reports) only act on orders that are CONFIRMED. Orders in PENDING or RESERVED aren't final yet.
-
-A saga also gives you eventual consistency, not strong consistency. Agree with the business side that for a short time the stock shown may not match exactly [1].
-
-### 7. Checklist before a saga goes to production
-
-- Does every step T have a matching compensating step C, run in reverse order?
-- Are temporary errors (Retry) kept apart from business errors (Catch)?
-- Does Catch use ResultPath to keep the data the compensating steps need?
-- Are all T and C steps idempotent, even when retried?
-- Does a failed compensating step raise an alarm, with a manual process to fix it?
-- Do other systems only read orders that are final?
-- Is logging/X-Ray on for the state machine so each saga can be traced?
-
-### Conclusion
-
-Once you move to microservices, rolling back has to be designed into the business flow as compensating steps.
-
-Saga orchestration with Step Functions puts the whole success path and compensation path in one place you can see, retry and trace. But Step Functions only coordinates. Correctness still lives in each service: every step has to be safe to run again, and every compensating step has to handle the case where there's nothing to undo.
-
-A saga needs Retry for temporary errors, Catch for business errors and idempotency in every step. Without all three, the saga itself can leave the data inconsistent.
-
-### References
-
-1. [AWS Prescriptive Guidance: Saga orchestration pattern](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/saga-orchestration.html)
-2. [Handling errors in Step Functions workflows](https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html)
-3. [Choosing workflow type in Step Functions](https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html)
-4. [FCAJ Workshop: Workflow Orchestration with AWS Step Functions](https://000047.awsfcaj.com/)
+#AWS #DotNET #CostOptimization #FinOps #SavingsPlans #ECS #Fargate #RDS #AWSStudyGroupVN #FCAJ

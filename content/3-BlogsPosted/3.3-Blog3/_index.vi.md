@@ -1,159 +1,140 @@
 ---
-title: "Saga với Step Functions: thanh toán lỗi thì rollback đơn hàng thế nào?"
-menuTitle: "Saga với Step Functions"
-date: 2024-01-01
+title: "Tối ưu chi phí ứng dụng .NET sau khi lên AWS"
+date: 2026-11-12
 weight: 3
 chapter: false
 pre: " <b> 3.3. </b> "
 ---
 
-Chuyện này hay gặp khi chuyển từ monolith sang microservices.
+## ĐÃ LÊN CONTAINER, ĐÃ BỎ LICENSE WINDOWS, SAO HÓA ĐƠN AWS VẪN CAO? TỐI ƯU CHI PHÍ CHO ỨNG DỤNG .NET SAU KHI HIỆN ĐẠI HÓA
 
-Trước đây, tạo đơn, trừ kho và ghi nhận thanh toán nằm chung một database. Chỉ cần BEGIN TRANSACTION … COMMIT, lỗi ở đâu thì ROLLBACK toàn bộ.
+> Bài viết này mình đã đăng trên group Facebook AWS Study Group (FCAJ): [xem bài đăng](https://www.facebook.com/groups/awsstudygroupfcj/posts/2341814056583553). Group ở chế độ riêng tư nên chỉ thành viên mới mở được link.
 
-Sau khi tách service, mỗi phần có database riêng:
+![Bài đăng Blog 3 trên group AWS Study Group (FCAJ)](/images/3-BlogsPosted/blog3-fb-post.png)
 
-- Orders service ghi đơn vào bảng Orders.
-- Inventory service giữ hàng trong bảng Inventory.
-- Payment service gọi cổng thanh toán bên ngoài.
+Ở Blog 1, mình đã chia sẻ lộ trình đưa một .NET monolith lên AWS, và Blog 2 nói về cách bảo mật kiến trúc đó. Câu hỏi còn lại là câu mà người quản lý nào cũng hỏi sau vài tháng chạy thật: **vì sao hóa đơn không giảm như kỳ vọng?**
 
-Một ngày, đơn #1042 được tạo, hàng đã được giữ, nhưng thanh toán thất bại vì thẻ bị từ chối. Kết quả: đơn treo ở PENDING, sản phẩm cuối cùng trong kho bị "khóa" cho một đơn sẽ không bao giờ hoàn thành.
+Chuyển sang .NET 10 trên Linux đúng là bỏ được phí hệ điều hành Windows của workload. Nhưng hóa đơn AWS còn nhiều khoản khác: compute chạy On-Demand 24/7, database Enterprise chạy cả môi trường dev, NAT gateway tính phí theo từng GB, log giữ vĩnh viễn. Không khoản nào tự giảm nếu mình không chủ động tối ưu.
 
-Không còn transaction chung để ROLLBACK. Vậy hệ thống phải tự quay lui như thế nào?
+Hôm nay mình muốn chia sẻ những gì mình tìm hiểu được về tối ưu chi phí cho kiến trúc đích ở Blog 1, chia thành 4 nhóm: **nhìn thấy chi phí, compute, database, mạng và log**. Cuối bài là ví dụ thực tế của OrderServ, một nền tảng .NET đã giảm tới 64% chi phí compute.
 
-![Saga orchestration với Step Functions: đường thành công và đường bù trừ](/images/3-BlogsPosted/post3-saga-step-functions.png)
+**Bối cảnh: ứng dụng sau Phase 2 của Blog 1 (và đã bảo mật theo Blog 2)**
 
-### 1. Vì sao không dùng được transaction như trước?
+- Ứng dụng .NET 10 chạy container Linux trên `Amazon ECS on AWS Fargate` (gọi tắt là ECS Fargate) trong private subnet, phía sau `Amazon Route 53`, `Amazon CloudFront` có `AWS WAF`, và `Application Load Balancer` (ALB), đúng như sơ đồ ở Blog 2.
+- Database là `Amazon RDS for SQL Server` (hoặc Aurora PostgreSQL nếu đã làm Phase 3).
+- Secret nằm trong Secrets Manager, log gửi lên CloudWatch Logs, task ra Internet qua NAT gateway.
+- Có ít nhất hai môi trường: production và dev/test.
 
-Cơ sở dữ liệu quan hệ đảm bảo ACID trong phạm vi một database. Khi dữ liệu trải qua nhiều database của nhiều service, cách truyền thống là two-phase commit (2PC): một coordinator yêu cầu tất cả bên tham gia "hứa" commit rồi mới commit thật.
+**Nhóm 1: Nhìn thấy chi phí trước khi tối ưu (Cost visibility)**
 
-AWS Prescriptive Guidance chỉ ra rằng với mô hình database-per-service, 2PC không phải là lựa chọn, vì không có một bộ điều phối chung cho các data store khác nhau [1]. Thêm vào đó, cổng thanh toán bên ngoài cũng không tham gia transaction của bạn.
+Không đo được thì không tối ưu được. Đây là bước nên làm ngay từ ngày đầu lên AWS.
 
-Giải pháp phổ biến là Saga pattern: chia giao dịch lớn thành chuỗi bước nhỏ, mỗi bước là một local transaction trong service của nó. Với mỗi bước, chuẩn bị sẵn một bước bù trừ (compensating transaction) để "hoàn tác về mặt nghiệp vụ" nếu có lỗi ở phía sau.
+- **Gắn tag cho tài nguyên** (ví dụ `Project`, `Environment`, `Owner`) rồi bật chúng thành **cost allocation tag** trong Billing. Với ECS, bật `enableECSManagedTags` và `propagateTags` để tag tự gắn vào từng task. Nhờ vậy có thể tách được chi phí production với dev/test.
+- **AWS Cost Explorer** xem chi phí theo dịch vụ, theo tag, theo ECS cluster và service, có 13 tháng lịch sử và dự báo 3 tháng tới.
+- **AWS Budgets** đặt ngân sách cho từng môi trường và gửi cảnh báo khi chi phí thực tế hoặc dự báo vượt ngưỡng.
+- **Cost Anomaly Detection** dùng machine learning để phát hiện chi phí tăng bất thường (ví dụ ai đó quên tắt môi trường test), gửi cảnh báo qua email hoặc SNS.
+- **Cost Optimization Hub** gom các đề xuất tiết kiệm (rightsizing, Savings Plans, Reserved Instances) vào một chỗ, có cả ECS task trên Fargate và RDS.
+- Trước khi thay đổi kiến trúc, dùng **AWS Pricing Calculator** để so sánh các phương án, thay vì đoán.
 
-### 2. Orchestration: để Step Functions làm nhạc trưởng
+**Nhóm 2: Compute (ECS Fargate)**
 
-Saga có hai cách tổ chức:
+- **Right-size trước, cam kết sau.** Task definition thường được khai báo CPU/memory "cho chắc" lúc migrate rồi giữ nguyên. `AWS Compute Optimizer` có đề xuất CPU và memory cho ECS service chạy trên Fargate dựa trên số liệu sử dụng thực tế. Giảm size trước rồi mới mua Savings Plans, nếu không sẽ cam kết cho phần tài nguyên đang lãng phí.
+- **Graviton (ARM64):** trên Fargate, giá vCPU và memory của Linux/ARM rẻ hơn khoảng 20% so với x86. .NET 10 chạy tốt trên `linux-arm64`, nhưng cần build image đa kiến trúc và kiểm tra các thư viện native (driver, thư viện xử lý ảnh, PDF) có bản ARM64 hay không.
+- **Fargate Spot:** giảm tới 70% so với Fargate On-Demand, nhưng task có thể bị thu hồi với cảnh báo trước 2 phút (SIGTERM và sự kiện EventBridge). Fargate Spot chỉ có cho Linux, không hỗ trợ Windows. Hợp với môi trường dev/test, job batch, hoặc một phần task của service có thể chịu gián đoạn; với production nên dùng capacity provider strategy có `base` trên `FARGATE` để luôn giữ số task tối thiểu chạy On-Demand.
+- **Compute Savings Plans:** cam kết một mức chi tiêu theo giờ trong 1 hoặc 3 năm, giảm tới 50% cho Fargate. Plan này áp dụng linh hoạt cho EC2, Fargate và Lambda, nên vẫn dùng được nếu sau này đổi cách chạy compute.
+- **Tắt môi trường không dùng:** dev/test có thể scale ECS service về 0 task ngoài giờ làm việc (ví dụ dùng scheduled scaling). Nhiều team bỏ qua bước này dù đây là cách tiết kiệm đơn giản nhất.
+- **Còn chạy Windows container?** Fargate Windows cộng thêm phí license hệ điều hành theo vCPU, tính tối thiểu 5 phút mỗi task (Linux là 1 phút), và Savings Plans không giảm phần phí license này. Đây là lý do kinh tế để làm Phase 2 (lên .NET trên Linux) ở Blog 1.
 
-- Choreography: các service tự phát và lắng nghe event của nhau.
-- Orchestration: một orchestrator trung tâm biết toàn bộ các bước và quyết định chạy bước nào tiếp theo.
+**Nhóm 3: Database (RDS for SQL Server)**
 
-AWS gợi ý dùng AWS Step Functions Standard Workflow làm orchestrator [1]. Với ví dụ đơn hàng:
+Với ứng dụng .NET legacy, database thường là khoản lớn nhất, chủ yếu vì license SQL Server đã nằm trong giá RDS (License Included).
 
-Đường thành công:
+- **Chọn đúng edition:** RDS for SQL Server có Express, Web, Standard và Enterprise. Nhiều hệ thống lên Enterprise vì on-premises đang dùng Enterprise, trong khi Standard có thể đủ. Cần kiểm tra ứng dụng có thật sự dùng tính năng chỉ có ở Enterprise hay không. Web edition rẻ nhưng chỉ được dùng cho workload web công khai theo điều khoản license của Microsoft, không phải lựa chọn cho mọi ứng dụng nội bộ.
+- **Môi trường dev/test:** từ 12/2025, RDS for SQL Server hỗ trợ **Developer Edition** cho môi trường không phải production. Edition này theo mô hình bring your own media (tự tải bộ cài lên S3), không tính phí license SQL Server. Không nên chạy dev/test bằng Enterprise License Included. Môi trường dev/test cũng thường không cần Multi-AZ.
+- **Optimize CPU:** license SQL Server tính theo vCPU. Với instance từ 2xlarge trở lên, RDS có thể giảm số vCPU (tắt hyperthreading hoặc giảm số core) để giảm phần license nếu workload không cần nhiều CPU.
+- **Reserved Instances:** database chạy ổn định 24/7 nên mua RDS Reserved Instances 1 hoặc 3 năm. Lưu ý RI không đổi được region, edition, instance class hay thời hạn sau khi mua, và không áp dụng cho storage, nên làm right-size trước.
+- **Rightsizing database:** Compute Optimizer có đề xuất cho RDS và Aurora, nhưng chỉ với MySQL và PostgreSQL, **không hỗ trợ RDS for SQL Server**. Với SQL Server, mình phải tự xem số liệu CPU, memory, IOPS trên CloudWatch và Performance Insights.
+- **Phase 3 (đổi sang Aurora PostgreSQL):** đây là cách duy nhất để bỏ hẳn license SQL Server, nhưng đổi lại là chi phí chuyển đổi, kiểm thử và vận hành. Nếu đã lên Aurora, chọn `Aurora I/O-Optimized` khi chi phí I/O chiếm hơn 25% tổng chi phí Aurora.
 
-```text
-T1 Tạo đơn (PENDING) → T2 Giữ hàng (RESERVED) → T3 Thanh toán (PAID) → CONFIRMED
-```
+**Nhóm 4: Mạng và log (Network & logging)**
 
-Đường bù trừ, chạy ngược:
+Đây là những khoản nhỏ lẻ nhưng hay bị bất ngờ trên hóa đơn.
 
-- Lỗi ở T1 → Fail, chưa có gì để bù.
-- Lỗi ở T2 → C2 Trả hàng (nếu đã lỡ giữ) → C1 Hủy đơn → Fail.
-- Lỗi ở T3 → C3 Hoàn tiền (nếu đã trừ) → C2 Trả hàng → C1 Hủy đơn → Fail.
+- **NAT gateway** tính phí theo giờ và theo **từng GB dữ liệu đi qua** (khoảng 0,045 USD/giờ và 0,045 USD/GB ở US East). Task trong private subnet kéo image và gọi AWS API qua NAT thì mỗi lần deploy đều tốn tiền.
+- **Gateway VPC endpoint cho S3** (và DynamoDB) **miễn phí**, nên bật để traffic tới S3 không đi qua NAT. **Interface endpoint** (ECR, Secrets Manager, CloudWatch Logs) giúp tránh NAT nhưng có phí theo giờ cho mỗi AZ và theo GB; nên so sánh lượng traffic thực tế trước khi tạo hàng loạt endpoint.
+- **Public IPv4:** từ 02/2024, mọi địa chỉ public IPv4 đều tính phí 0,005 USD/giờ dù đang dùng hay không. Task Fargate không cần public IP nếu đã ở private subnet.
+- **CloudFront đứng trước ALB:** ngoài vai trò bảo mật đã nói ở Blog 2, CloudFront còn ảnh hưởng tới chi phí. AWS miễn phí data transfer giữa CloudFront và origin trên AWS như ALB, nội dung tĩnh được cache nên không còn đi tới task ECS, và WAF ở edge chặn request rác trước khi chúng tốn compute.
+- **Thời gian lưu log:** log group trên CloudWatch Logs mặc định là **không bao giờ hết hạn**. Đặt retention phù hợp (ví dụ 30 hoặc 90 ngày), log cần giữ lâu hơn thì export sang S3.
+- **Log class Essentials** (trước đây gọi là Infrequent Access) có phí ingest thấp hơn lớp Standard, nhưng thiếu một số tính năng như Live Tail, metric filter, subscription filter, và không đổi được log class sau khi tạo log group. Hợp với log ứng dụng chủ yếu dùng để tra cứu khi có sự cố; log dùng cho alarm hay metric filter thì giữ ở Standard.
 
-Nguyên tắc: bù trừ theo thứ tự ngược lại, và mỗi bước bù trừ tự kiểm tra xem có gì cần hoàn tác hay không.
+**Kiến trúc sau khi áp dụng 4 nhóm tối ưu:**
 
-Vì sao chọn Standard thay vì Express? Standard Workflow thực thi theo mô hình exactly-once (trừ khi bạn cấu hình Retry), lưu lịch sử thực thi và có thể chạy tới một năm, phù hợp cho các tác vụ không idempotent như xử lý thanh toán. Express Workflow dùng at-least-once (bất đồng bộ) hoặc at-most-once (đồng bộ) và chỉ chạy tối đa năm phút [3].
+- Mọi tài nguyên có tag `Environment` và `Project`; Cost Explorer, Budgets và Cost Anomaly Detection theo dõi chi phí theo từng môi trường.
+- ECS service production chạy task đã right-size trên Graviton (ARM64), số task tối thiểu chạy Fargate On-Demand có Compute Savings Plans, phần tăng thêm có thể dùng Fargate Spot. Dev/test scale về 0 ngoài giờ.
+- RDS for SQL Server production dùng đúng edition, Optimize CPU và Reserved Instance; dev/test dùng Developer Edition, Single-AZ.
+- Traffic tới S3 đi qua gateway endpoint miễn phí; NAT gateway chỉ còn cho traffic thật sự cần ra Internet.
+- Log group có retention rõ ràng, log ít truy cập dùng lớp Essentials.
 
-Ngoài ra, nếu đặt execution name = orderId, Standard Workflow sẽ không khởi chạy execution mới cùng tên khi execution cũ đang chạy [3]. Đây là một lớp chống tạo saga trùng khi client bấm "Đặt hàng" hai lần.
+![Tối ưu chi phí ứng dụng .NET trên AWS theo 4 nhóm](/images/3-BlogsPosted/blog3-architecture.png)
 
-### 3. Retry và Catch cho hai loại lỗi khác nhau
+**Ví dụ thực tế: OrderServ giảm tới 64% chi phí compute**
 
-Không phải lỗi nào cũng cần rollback. Step Functions có hai cơ chế cho Task state [2]:
+Theo bài trên AWS Architecture Blog (05/11/2026), OrderServ là nền tảng đặt món cho nhiều thương hiệu nhà hàng, có 21 microservice viết bằng .NET. Trước đây **mỗi thương hiệu có một ECS cluster riêng** trên Fargate, thêm thương hiệu mới mất vài ngày dựng hạ tầng, và khi traffic tăng đột biến thì task Fargate mới cần 5-7 phút mới sẵn sàng.
 
-Retry, cho lỗi tạm thời: timeout, throttling, 5xx từ cổng thanh toán.
+- Chuyển sang **một ECS cluster dùng chung** cho mọi thương hiệu, cô lập dữ liệu bằng một thư viện .NET dùng chung (tenancy library), IAM session tag theo tenant và RBAC của ElastiCache.
+- Compute chuyển từ Fargate sang **EC2 Auto Scaling group chạy Bottlerocket có warm pool**: instance đã khởi tạo sẵn ở trạng thái stopped, chỉ tốn tiền EBS (khoảng 3 USD/tháng mỗi instance), khởi động trong 30-60 giây.
+- Giảm giá bằng **Compute Savings Plans**. Với 21 service ở region ap-south-1: Fargate On-Demand khoảng 1.568 USD/tháng; EC2 + warm pool + Savings Plan 1 năm khoảng 832 USD/tháng (**giảm ~47%**); với Savings Plan 3 năm khoảng 568 USD/tháng (**giảm ~64%**).
+- Đăng nhập bằng passkey giúp giảm chi phí SMS; thêm thương hiệu mới chỉ còn là thay đổi cấu hình trong vài phút.
 
-```json
-"Retry": [{
-  "ErrorEquals": ["Payment.Timeout", "Lambda.TooManyRequestsException"],
-  "IntervalSeconds": 2,
-  "MaxAttempts": 3,
-  "BackoffRate": 2,
-  "JitterStrategy": "FULL"
-}]
-```
+Điều mình thấy đáng chú ý: với một monolith nhỏ như ở Blog 1, Fargate vẫn là lựa chọn đơn giản và hợp lý. Nhưng khi workload lớn, chạy ổn định và có đột biến, EC2 + warm pool + Savings Plans có thể vừa rẻ hơn vừa scale nhanh hơn, đổi lại team phải tự quản lý capacity EC2.
 
-Catch, cho lỗi nghiệp vụ hoặc khi đã hết lượt retry: thẻ bị từ chối, hết hàng.
+**Bảng tổng hợp của mình (trước và sau):**
 
-```json
-"Catch": [{
-  "ErrorEquals": ["CardDeclined"],
-  "ResultPath": "$.error",
-  "Next": "RefundPayment"
-}, {
-  "ErrorEquals": ["States.ALL"],
-  "ResultPath": "$.error",
-  "Next": "RefundPayment"
-}]
-```
+| Nhóm | Thường gặp sau khi migrate | Sau khi tối ưu |
+|---|---|---|
+| 1. Nhìn thấy chi phí | Một hóa đơn chung, không biết môi trường nào tốn tiền | Cost allocation tag, Cost Explorer, Budgets, Cost Anomaly Detection |
+| 2. Compute | Task size "cho chắc", x86, On-Demand 24/7 cả dev/test | Right-size, Graviton, Savings Plans, Fargate Spot cho phần chịu được gián đoạn, tắt dev/test ngoài giờ |
+| 3. Database | Enterprise License Included cho mọi môi trường | Đúng edition, Developer Edition cho dev/test, Optimize CPU, Reserved Instances |
+| 4. Mạng và log | Mọi traffic qua NAT, log giữ vĩnh viễn | S3 gateway endpoint, không dùng public IP thừa, retention, log class Essentials |
 
-Một số chi tiết đáng chú ý [2]:
+**Ngoài phạm vi bài này:** tối ưu chi phí data transfer giữa region và ra Internet (CloudFront), chi phí lưu trữ và backup (S3 lifecycle, snapshot), mô hình FinOps cho cả tổ chức, và chi phí của các công cụ bảo mật ở Blog 2 (WAF, GuardDuty).
 
-- Khi một state có cả Retry và Catch, Step Functions chạy Retry trước; chỉ khi retry không giải quyết được mới chuyển sang Catch.
-- Mặc định MaxAttempts = 3, BackoffRate = 2.0. JitterStrategy: FULL giúp các lần retry không dồn cùng lúc.
-- States.ALL phải đứng một mình trong ErrorEquals và nằm ở catcher cuối cùng.
-- Nếu không đặt ResultPath, error output sẽ ghi đè toàn bộ input. Đặt `ResultPath: "$.error"` để giữ lại orderId, paymentId… cho các bước bù trừ phía sau.
+**Điều mình rút ra:**
 
-### 4. Retry có thể làm bước thanh toán chạy hai lần
+- Lên AWS không tự làm hóa đơn rẻ đi. Bỏ được license Windows mới chỉ là một phần; các khoản như database, NAT, log mới là nơi hay "rò rỉ" tiền.
+- Thứ tự quan trọng: **đo, right-size, rồi mới cam kết** (Savings Plans, Reserved Instances). Cam kết trước khi right-size là khóa luôn phần lãng phí trong 1-3 năm.
+- Nhiều quyết định chi phí là quyết định kiến trúc. Fargate hay EC2, SQL Server hay PostgreSQL, NAT hay VPC endpoint đều có đánh đổi giữa chi phí, công vận hành và độ phức tạp.
 
-Giả sử Lambda gọi cổng thanh toán, cổng đã trừ tiền nhưng response bị timeout. Step Functions thấy lỗi và retry T3. Nếu không có biện pháp gì, khách hàng bị trừ tiền hai lần.
+**Kết luận:**
 
-Exactly-once của Standard Workflow chỉ đảm bảo state không chạy lại ngoài cấu hình Retry của bạn [3]. Khi đã bật Retry, chính bạn đã cho phép T3 chạy lại.
+Với ứng dụng .NET sau khi hiện đại hóa, tối ưu chi phí bắt đầu từ việc nhìn thấy tiền đang đi đâu, right-size compute và database, chọn đúng cách mua (Savings Plans, Reserved Instances, Spot), rồi dọn các khoản nhỏ ở mạng và log. Cũng như bảo mật ở Blog 2, chi phí nên được tính ngay từ đầu lộ trình hiện đại hóa, thay vì đợi hóa đơn tháng đầu tiên mới giật mình.
 
-Vì vậy AWS nhấn mạnh: các bên tham gia saga cần idempotent để có thể chạy lại an toàn khi gặp lỗi tạm thời [1]. Trong ví dụ:
+**Góc nhìn cá nhân:** bài viết được mình tổng hợp từ nhiều nguồn (AWS Architecture Blog, tài liệu và trang giá của AWS, các workshop của First Cloud Journey) cùng góc nhìn còn hạn hẹp của một người đang học, nên chắc chắn còn thiếu sót. Giá trong bài chỉ để tham khảo (chủ yếu ở US East) và có thể khác theo region và thời điểm. Mình rất mong nhận được góp ý từ mọi người, nhất là các anh chị đã từng tối ưu chi phí cho workload .NET trên AWS.
 
-- T3 gửi Idempotency-Key = orderId (nếu cổng thanh toán hỗ trợ).
-- T2 giữ hàng bằng conditional write theo orderId, không trừ kho thêm mỗi lần gọi.
-- T1 tạo đơn bằng PutItem với điều kiện attribute_not_exists.
+**Nguồn tham khảo:**
 
-### 5. Bước bù trừ cũng có thể lỗi
+- [AWS Architecture Blog – How OrderServ achieved up to 64% cost savings with multi-tenant ECS](https://aws.amazon.com/blogs/architecture/how-orderserv-achieved-up-to-64-cost-savings-with-multi-tenant-ecs/)
+- [AWS – AWS Fargate pricing](https://aws.amazon.com/fargate/pricing/)
+- [AWS Docs – Amazon ECS capacity providers for Fargate (Fargate Spot)](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-capacity-providers.html)
+- [AWS – Compute Savings Plans pricing](https://aws.amazon.com/savingsplans/compute-pricing/)
+- [AWS Docs – AWS Compute Optimizer supported resources](https://docs.aws.amazon.com/compute-optimizer/latest/ug/supported-resources.html)
+- [AWS Docs – Cost Optimization Hub](https://docs.aws.amazon.com/cost-management/latest/userguide/cost-optimization-hub.html)
+- [AWS – Amazon RDS for SQL Server pricing](https://aws.amazon.com/rds/sqlserver/pricing/)
+- [AWS Docs – Working with SQL Server Developer Edition on RDS for SQL Server](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/sqlserver-dev-edition.html)
+- [AWS – Amazon Aurora pricing](https://aws.amazon.com/rds/aurora/pricing/)
+- [AWS – Amazon VPC pricing (NAT gateway, public IPv4)](https://aws.amazon.com/vpc/pricing/)
+- [AWS – Amazon CloudFront pricing](https://aws.amazon.com/cloudfront/pricing/)
+- [AWS Docs – CloudWatch Logs log classes](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CloudWatch_Logs_Log_Classes.html)
+- [AWS Docs – Amazon ECS usage reports and cost allocation](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/usage-reports.html)
+- [AWS Docs – Tagging Amazon ECS resources](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-using-tags.html)
+- [AWS Docs – AWS Cost Anomaly Detection](https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html)
 
-Hoàn tiền cũng là một lời gọi API ra bên ngoài, nên cũng có thể timeout.
+**Workshop thực hành trên First Cloud Journey (FCJ):**
 
-Một vài nguyên tắc cho compensating transaction:
+- [Savings Plan, Reserved Instance and Reserved DB Instance](https://000042.awsfcaj.com)
+- [Cost Management with AWS Budget](https://000007.awsfcaj.com)
+- [Choose the correct EC2 size (Right-sizing với Compute Optimizer)](https://000032.awsfcaj.com)
+- [Manage EC2 By Tagging (phân tích chi phí theo tag với Cost Explorer)](https://000034.awsfcaj.com)
+- [Cost and Usage Governance with IAM on AWS](https://000064.awsfcaj.com)
 
-- Idempotent: hoàn tiền hai lần không được thành hoàn hai lần tiền. Trước khi hoàn, kiểm tra giao dịch đã được trừ chưa và đã hoàn chưa.
-- Chịu được việc "không có gì để bù": nếu T3 thất bại trước khi trừ tiền, C3 kiểm tra trạng thái và bỏ qua.
-- Retry dài hơn bước thường: bước bù trừ thất bại nghĩa là dữ liệu đang không nhất quán.
-- Không âm thầm bỏ qua: khi hết retry, Catch sang một state gửi Amazon SNS hoặc tạo alarm để đội vận hành xử lý tay.
-
-### 6. Saga không có isolation
-
-Trong lúc saga đang chạy, dữ liệu ở các service đang ở trạng thái "nửa vời": đơn đã có nhưng chưa thanh toán, hàng đã giữ nhưng chưa bán.
-
-AWS lưu ý saga thiếu transaction isolation và khuyến nghị dùng semantic lock [1]. Cách đơn giản là dùng trạng thái đơn như một khóa nghiệp vụ:
-
-```text
-PENDING → RESERVED → PAID → CONFIRMED
-(lỗi ở bất kỳ bước nào) → CANCELLED
-```
-
-Các phần khác của hệ thống (giao hàng, gửi email xác nhận, báo cáo doanh thu) chỉ xử lý đơn ở trạng thái CONFIRMED. Đơn đang PENDING hay RESERVED được coi là chưa chốt.
-
-Saga cũng mang lại eventual consistency, không phải strong consistency. Cần thống nhất với phía nghiệp vụ rằng trong một khoảng ngắn, tồn kho hiển thị có thể chưa khớp hoàn toàn [1].
-
-### 7. Checklist trước khi đưa saga lên production
-
-- Mỗi bước T đã có bước bù trừ C tương ứng, chạy theo thứ tự ngược?
-- Đã phân biệt lỗi tạm thời (Retry) và lỗi nghiệp vụ (Catch)?
-- Catch dùng ResultPath để giữ lại dữ liệu cần cho bước bù trừ?
-- Mọi bước T và C idempotent, kể cả khi bị retry?
-- Bước bù trừ thất bại có alarm và quy trình xử lý tay?
-- Các hệ thống khác chỉ đọc đơn ở trạng thái đã chốt?
-- Bật logging/X-Ray cho state machine để truy vết từng saga?
-
-### Kết luận
-
-Khi tách thành microservices, việc rollback phải được thiết kế thành từng bước bù trừ trong nghiệp vụ.
-
-Saga orchestration với Step Functions giúp gom toàn bộ luồng thành công và luồng bù trừ vào một nơi có thể nhìn thấy, retry và truy vết. Nhưng Step Functions chỉ điều phối; tính đúng đắn vẫn nằm ở từng service: bước nào cũng phải chạy lại được an toàn, bước bù trừ nào cũng phải xử lý được trường hợp "không có gì để bù".
-
-Saga cần đủ Retry cho lỗi tạm thời, Catch cho lỗi nghiệp vụ và idempotency ở mọi bước. Thiếu một thứ, chính saga có thể làm dữ liệu không nhất quán.
-
-### Nguồn tham khảo
-
-1. [AWS Prescriptive Guidance: Saga orchestration pattern](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/saga-orchestration.html)
-2. [Handling errors in Step Functions workflows](https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html)
-3. [Choosing workflow type in Step Functions](https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html)
-4. [FCAJ Workshop: Workflow Orchestration with AWS Step Functions](https://000047.awsfcaj.com/)
+#AWS #DotNET #CostOptimization #FinOps #SavingsPlans #ECS #Fargate #RDS #AWSStudyGroupVN #FCAJ
