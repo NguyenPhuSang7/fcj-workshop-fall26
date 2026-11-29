@@ -14,11 +14,11 @@ pre: " <b> 1.12. </b> "
 ### Tasks carried out this week:
 | Day | Task | Start Date | Completion Date | Reference Material |
 | --- | ---- | ---------- | --------------- | ------------------ |
-| 2 | - (Planned) Replace the sample data with calls to the real API | 30/11/2026 | | |
-| 3 | - (Planned) Test the meter and invoice flows end to end as landlord and as tenant | 01/12/2026 | | |
-| 4 | - (Planned) Fix what the team finds while testing | 02/12/2026 | | |
-| 5 | - (Planned) Write up my part of the final report | 03/12/2026 | | |
-| 6 | - (Planned) Rehearse the demo with the team | 04/12/2026 | | |
+| 2 | - (Planned) Finish and submit the workshop | 30/11/2026 | | |
+| 3 | - TODO| | |
+| 4 | - TODO| | |
+| 5 | - TODO| | |
+| 6 | - TODO| | |
 
 ### Week 12 Achievements:
 
