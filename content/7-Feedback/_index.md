@@ -6,42 +6,48 @@ chapter: false
 pre: " <b> 7. </b> "
 ---
 
-{{% notice warning %}}
-⚠️ **Note:** The information below is for reference purposes only. Please **do not copy verbatim** for your report, including this warning.
-{{% /notice %}}
-
-> Here, you can freely share your personal opinions about your experience participating in the First Cloud AI Journey program. This will help the FCAJ team improve any shortcomings based on the following aspects:
-
 ### Overall Evaluation
 
 **1. Working Environment**  
-The working environment is very friendly and open. FCAJ members are always willing to help whenever I encounter difficulties, even outside working hours. The workspace is tidy and comfortable, helping me focus better. However, I think it would be nice to have more social gatherings or team bonding activities to strengthen relationships.
+The FCAJ environment is friendly and open. Whenever I got stuck on a lab or on my project, team members and other interns were willing to help. The office on the 26th floor of Bitexco Tower was comfortable and easy to focus in, and it was also where most of the events took place.
 
 **2. Support from Mentor / Team Admin**  
-The mentor provides very detailed guidance, explains clearly when I don’t understand, and always encourages me to ask questions. The admin team supports administrative tasks, provides necessary documents, and creates favorable conditions for me to work effectively. I especially appreciate that the mentor allows me to try and solve problems myself instead of just giving the answer.
+The mentors explained things clearly and encouraged us to ask questions. They usually pointed me in the right direction instead of giving me the answer, which pushed me to read the AWS documentation and solve problems myself. The admin team kept the schedule, labs and events well organized.
 
 **3. Relevance of Work to Academic Major**  
-The tasks I was assigned align well with the knowledge I learned at university, while also introducing me to new areas I had never encountered before. This allowed me to both strengthen my foundational knowledge and gain practical skills.
+The program builds on what I learned at university, such as programming, databases and networking. It also introduced areas I hadn't studied before, such as cloud architecture, infrastructure as code with AWS CDK, and AI services like Amazon Bedrock.
 
 **4. Learning & Skill Development Opportunities**  
-During the internship, I learned many new skills such as using project management tools, teamwork skills, and professional communication in a corporate environment. The mentor also shared valuable real-world experiences that helped me better plan my career path.
+I learned AWS through the free tier and the labs provided by FCAJ. I then applied that knowledge in my workshop project, RoomLedger: I deployed a serverless application on AWS, set up monitoring and alarms, and kept track of costs. I also attended four events that showed how companies use Cloud and AI in production, from AI agents with Amazon Bedrock AgentCore to multi-layer network security.
 
 **5. Company Culture & Team Spirit**  
-The company culture is very positive: everyone respects each other, works seriously but still keeps things enjoyable. When there are urgent projects, everyone works together and supports one another regardless of their position. This made me feel like a real part of the team, even as an intern.
+People in the program share what they know freely. At events, I met students from other universities and AWS Student Builder Groups, and that made me feel part of a larger builder community, not just a single internship.
 
 **6. Internship Policies / Benefits**  
-The company provides an internship allowance and offers flexible working hours when needed. In addition, having the opportunity to join internal training sessions is a big plus.
+The program gave me access to AWS labs, internal workshops and community events, which were the most valuable parts for me.
 
 ---
 
 ### Additional Questions
-- What did you find **most satisfying** during your internship?  
-- What do you think the company **should improve** for future interns?  
-- If recommending to a friend, would you **suggest they intern here**? Why or why not?  
+
+- **What did you find most satisfying during your internship?**  
+  Building RoomLedger and deploying it on AWS myself, from writing the CDK stacks to testing and cleaning up the resources. Going from labs to a working project of my own gave me the most confidence.
+
+- **What do you think the company should improve for future interns?**  
+  Some event sessions were short and their demos moved fast, so it was hard to follow everything in depth. Sharing slides or recordings afterwards, or holding a short Q&A after the bigger sessions, would help interns review the content.
+
+- **If recommending to a friend, would you suggest they intern here? Why or why not?**  
+  Yes, especially for anyone interested in Cloud and AI. You get hands-on AWS experience, a real project to show, and access to an active community and industry events.
 
 ---
 
 ### Suggestions & Expectations
-- Do you have any suggestions to improve the internship experience?  
-- Would you like to continue this program in the future?  
-- Any other comments (free sharing):
+
+- **Do you have any suggestions to improve the internship experience?**  
+  More small-group or pair activities early in the program would help quieter interns, like me, get comfortable talking with the team sooner.
+
+- **Would you like to continue this program in the future?**  
+  Yes. I would like to keep learning with FCAJ and take part in future builder events and programs.
+
+- **Any other comments:**  
+  Thank you to the FCAJ team and the mentors for their time and support throughout the program.
