@@ -1,33 +1,32 @@
 ---
 title: "Workshop"
-date: 2024-01-01
+date: 2026-11-29
 weight: 5
 chapter: false
 pre: " <b> 5. </b> "
 ---
 
-{{% notice warning %}}
-⚠️ **Lưu ý:** Các thông tin dưới đây chỉ nhằm mục đích tham khảo, vui lòng **không sao chép nguyên văn** cho bài báo cáo của bạn kể cả warning này.
-{{% /notice %}}
-
-
-# Đảm bảo truy cập Hybrid an toàn đến S3 bằng cách sử dụng VPC endpoint
+# Triển khai RoomLedger lên AWS bằng AWS CDK
 
 #### Tổng quan
 
-**AWS PrivateLink** cung cấp kết nối riêng tư đến các dịch vụ aws từ VPCs hoặc trung tâm dữ liệu (on-premise) mà không làm lộ lưu lượng truy cập ra ngoài public internet.
+**RoomLedger** là ứng dụng quản lý nhà trọ serverless trên AWS: chủ trọ và người thuê dùng chung hợp đồng, biên bản ảnh nhận phòng được khoá bằng S3 Object Lock, chỉ số điện nước hằng tháng do **Amazon Bedrock (Claude Haiku 4.5)** đọc, hoá đơn và bước kết thúc hợp đồng. Toàn bộ hạ tầng viết bằng **AWS CDK (C#)** trong **src/infra/RoomLedger.Cdk**, nên không phải tạo tài nguyên bằng tay trên console.
 
-Trong bài lab này, chúng ta sẽ học cách tạo, cấu hình, và kiểm tra VPC endpoints để cho phép workload của bạn tiếp cận các dịch vụ AWS mà không cần đi qua Internet công cộng.
+Trong workshop này, bạn triển khai toàn bộ hệ thống ở **ap-southeast-2 (Sydney)** từ mã nguồn bằng Windows PowerShell, kiểm thử bằng cURL và AWS CLI, giám sát bằng Amazon CloudWatch, rồi dọn sạch mọi tài nguyên.
 
-Chúng ta sẽ tạo hai loại endpoints để truy cập đến Amazon S3: gateway vpc endpoint và interface vpc endpoint. Hai loại vpc endpoints này mang đến nhiều lợi ích tùy thuộc vào việc bạn truy cập đến S3 từ môi trường cloud hay từ trung tâm dữ liệu (on-premise).
-+ **Gateway** - Tạo gateway endpoint để gửi lưu lượng đến Amazon S3 hoặc DynamoDB using private IP addresses. Bạn điều hướng lưu lượng từ VPC của bạn đến gateway endpoint bằng các bảng định tuyến (route tables)
-+ **Interface** - Tạo interface endpoint để gửi lưu lượng đến các dịch vụ điểm cuối (endpoints) sử dụng Network Load Balancer để phân phối lưu lượng. Lưu lượng dành cho dịch vụ điểm cuối được resolved bằng DNS.
+Điểm chính của kiến trúc:
+
++ **VPC không NAT Gateway** - Lambda trong private subnet đi tới S3 qua **Gateway endpoint** miễn phí và tới Cognito qua **Interface endpoint**; Lambda AI và Lambda gửi email chạy ngoài VPC.
++ **RDS for PostgreSQL** - Lambda đăng nhập bằng **RDS IAM authentication**, không có mật khẩu trong code hay cấu hình.
++ **Hướng sự kiện** - ảnh đi S3 → EventBridge → SQS / Step Functions → Lambda, có dead-letter queue và alarm CloudWatch.
++ **Bằng chứng không sửa được** - ảnh đã khoá được chép sang bucket evidence có **S3 Object Lock**.
 
 #### Nội dung
 
-1. [Tổng quan về workshop](5.1-Workshop-overview/)
-2. [Chuẩn bị](5.2-Prerequiste/)
-3. [Truy cập đến S3 từ VPC](5.3-S3-vpc/)
-4. [Truy cập đến S3 từ TTDL On-premises](5.4-S3-onprem/)
-5. [VPC Endpoint Policies (làm thêm)](5.5-Policy/)
-6. [Dọn dẹp tài nguyên](5.6-Cleanup/)
+1. [Giới thiệu](5.1-workshop-overview/)
+2. [Các bước chuẩn bị](5.2-prerequisite/)
+3. [Chuẩn bị mã nguồn và tài khoản](5.3-prepare/)
+4. [Deploy các stack](5.4-deploy/)
+5. [Kiểm thử và giám sát](5.5-test-monitor/)
+6. [Dọn dẹp tài nguyên](5.6-clean-up/)
+7. [Khó khăn và hướng phát triển](5.7-challenges/)

@@ -1,31 +1,32 @@
 ---
 title: "Workshop"
-date: 2024-01-01
+date: 2026-11-29
 weight: 5
 chapter: false
 pre: " <b> 5. </b> "
 ---
-{{% notice warning %}}
-⚠️ **Note:** The information below is for reference purposes only. Please **do not copy verbatim** for your report, including this warning.
-{{% /notice %}}
 
-# Secure Hybrid Access to S3 using VPC Endpoints
+# Deploying RoomLedger to AWS with AWS CDK
 
 #### Overview
 
-**AWS PrivateLink** provides private connectivity to AWS services from VPCs and your on-premises networks, without exposing your traffic to the Public Internet.
+**RoomLedger** is a serverless boarding-house management app on AWS: landlords and tenants share contracts, move-in photo records locked with S3 Object Lock, monthly electricity and water readings read by **Amazon Bedrock (Claude Haiku 4.5)**, invoices and the end of the tenancy. All infrastructure is written in **AWS CDK (C#)** under **src/infra/RoomLedger.Cdk**, so you do not create resources by hand in the console.
 
-In this lab, you will learn how to create, configure, and test VPC endpoints that enable your workloads to reach AWS services without traversing the Public Internet.
+In this workshop you deploy the whole system in **ap-southeast-2 (Sydney)** from source code with Windows PowerShell, test it with cURL and the AWS CLI, monitor it with Amazon CloudWatch, and then clean up every resource.
 
-You will create two types of endpoints to access Amazon S3: a Gateway VPC endpoint, and an Interface VPC endpoint. These two types of VPC endpoints offer different benefits depending on if you are accessing Amazon S3 from the cloud or your on-premises location
-+ **Gateway** - Create a gateway endpoint to send traffic to Amazon S3 or DynamoDB using private IP addresses.You route traffic from your VPC to the gateway endpoint using route tables.
-+ **Interface** - Create an interface endpoint to send traffic to endpoint services that use a Network Load Balancer to distribute traffic. Traffic destined for the endpoint service is resolved using DNS.
+Key points of the architecture:
+
++ **VPC with no NAT Gateway** - Lambdas in private subnets reach S3 through a free **Gateway endpoint** and Cognito through an **Interface endpoint**; the AI and email Lambdas run outside the VPC.
++ **RDS for PostgreSQL** - Lambdas sign in with **RDS IAM authentication**, no passwords in code or configuration.
++ **Event-driven** - photos go S3 → EventBridge → SQS / Step Functions → Lambda, with dead-letter queues and CloudWatch alarms.
++ **Tamper-proof evidence** - locked photos are copied to an evidence bucket with **S3 Object Lock**.
 
 #### Content
 
-1. [Workshop overview](5.1-Workshop-overview)
-2. [Prerequiste](5.2-Prerequiste/)
-3. [Access S3 from VPC](5.3-S3-vpc/)
-4. [Access S3 from On-premises](5.4-S3-onprem/)
-5. [VPC Endpoint Policies (Bonus)](5.5-Policy/)
-6. [Clean up](5.6-Cleanup/)
+1. [Introduction](5.1-workshop-overview/)
+2. [Prerequisite](5.2-prerequisite/)
+3. [Prepare the source and account](5.3-prepare/)
+4. [Deploy the stacks](5.4-deploy/)
+5. [Test and monitor](5.5-test-monitor/)
+6. [Clean up](5.6-clean-up/)
+7. [Challenges and future work](5.7-challenges/)
