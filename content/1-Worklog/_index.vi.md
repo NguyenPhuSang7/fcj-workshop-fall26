@@ -24,9 +24,9 @@ pre: " <b> 1. </b> "
 
 **Tuần 8:** [CloudWatch, CloudTrail, X-Ray và tuần cả nhóm chốt ý tưởng dự án](1.8-week8/)
 
-**Tuần 9:** [Làm tính năng trả phòng và chỉ số đồng hồ lúc nhận phòng cho RoomLedger](1.9-week9/)
+**Tuần 9:** [Làm tính năng trả phòng và chỉ số đồng hồ lúc nhận phòng cho RoomLedger, ba bài blog và workshop Cloud Mastery](1.9-week9/)
 
-**Tuần 10:** [Quyết toán trả phòng, stack giám sát cho RoomLedger và ba bài blog](1.10-week10/)
+**Tuần 10:** [Quyết toán trả phòng, stack giám sát cho RoomLedger và AWS Student Community Day](1.10-week10/)
 
 **Tuần 11:** [Thu gọn phạm vi sản phẩm và dựng giao diện web RoomLedger](1.11-week11/)
 

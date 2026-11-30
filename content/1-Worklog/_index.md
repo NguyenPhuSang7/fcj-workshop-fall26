@@ -24,9 +24,9 @@ This is where I kept track of what I did each week during the First Cloud AI Jou
 
 **Week 8:** [CloudWatch, CloudTrail and X-Ray, and the week the team locked in the project idea](1.8-week8/)
 
-**Week 9:** [RoomLedger move-out and move-in meter features](1.9-week9/)
+**Week 9:** [RoomLedger move-out and move-in meter features, my three blog posts, and the Cloud Mastery workshop](1.9-week9/)
 
-**Week 10:** [Move-out settlement, the monitoring stack for RoomLedger, and my three blog posts](1.10-week10/)
+**Week 10:** [Move-out settlement, the monitoring stack for RoomLedger, and AWS Student Community Day](1.10-week10/)
 
 **Week 11:** [Narrowed the product scope and built the RoomLedger web screens](1.11-week11/)
 
